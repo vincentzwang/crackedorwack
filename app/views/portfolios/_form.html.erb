@@ -1,0 +1,226 @@
+<%# Shared portfolio form — used by new and edit %>
+<% is_edit = portfolio.persisted? %>
+
+<style>
+  .nested-entry {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    position: relative;
+  }
+  .nested-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+  .nested-grid-4 { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0 0.75rem; }
+  @media (max-width: 560px) {
+    .nested-grid-2, .nested-grid-4 { grid-template-columns: 1fr; }
+  }
+  .remove-entry-btn {
+    position: absolute; top: 0.6rem; right: 0.75rem;
+    background: none; border: none; color: #dc2626;
+    font-size: 0.75rem; font-weight: 700; cursor: pointer; padding: 0;
+  }
+  .add-entry-btn {
+    background: none; border: 2px dashed #d1d5db; border-radius: 8px;
+    color: #6b7280; font-weight: 700; font-size: 0.85rem;
+    width: 100%; padding: 0.6rem; cursor: pointer; margin-top: 0.25rem;
+    transition: border-color .15s, color .15s;
+  }
+  .add-entry-btn:hover { border-color: #f59e0b; color: #f59e0b; }
+  .section-label {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: #9ca3af; margin: 1.5rem 0 0.75rem;
+    border-bottom: 1px solid #f3f4f6; padding-bottom: 0.4rem;
+  }
+</style>
+
+<div class="card" style="margin-bottom: 2rem;">
+  <h1><%= is_edit ? "Edit Portfolio" : "Your Portfolio" %></h1>
+  <h2><%= is_edit ? "Update your details" : "Review, edit, then submit" %></h2>
+
+  <% if portfolio.errors.any? %>
+    <div class="errors">
+      <ul>
+        <% portfolio.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with model: portfolio, html: { multipart: true } do |f| %>
+
+    <%# ── Identity ──────────────────────────────────────────────────── %>
+    <p class="section-label">Identity</p>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 1rem;">
+      <div class="form-group">
+        <%= f.label :name, "Full Name" %>
+        <%= f.text_field :name, placeholder: "Jane Smith" %>
+      </div>
+      <div class="form-group">
+        <%= f.label :linkedin_url, "LinkedIn URL" %>
+        <%= f.url_field :linkedin_url, placeholder: "https://linkedin.com/in/janesmith" %>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :program, "Program" %>
+      <%= f.select :program, Portfolio::PROGRAMS,
+            { include_blank: "Select program…" },
+            { style: "width:100%; padding:0.6rem 0.8rem; border:1.5px solid var(--border); border-radius:8px; font-size:0.925rem; font-family:inherit; background:var(--white); color:var(--charcoal);" } %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :title, "Headline / Role" %>
+      <%= f.text_field :title, placeholder: "e.g. Pre-MBA at Goldman · Former Founder · 2× Olympian", id: "portfolio_title" %>
+    </div>
+
+    <%# ── Work Experience ────────────────────────────────────────────── %>
+    <p class="section-label">Work Experience</p>
+
+    <div id="work-experience-container">
+      <% portfolio.work_experiences.each do |we| %>
+        <%= f.fields_for :work_experiences, we do |wf| %>
+          <%= render "work_experience_fields", wf: wf %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <button type="button" class="add-entry-btn" onclick="addEntry('work')">+ Add Position</button>
+
+    <%# ── Education ──────────────────────────────────────────────────── %>
+    <p class="section-label">Education</p>
+
+    <div id="education-container">
+      <% portfolio.educations.each do |ed| %>
+        <%= f.fields_for :educations, ed do |ef| %>
+          <%= render "education_fields", ef: ef %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <button type="button" class="add-entry-btn" onclick="addEntry('education')">+ Add School</button>
+
+    <%# ── Arena Stats ────────────────────────────────────────────────── %>
+    <p class="section-label">Arena Details</p>
+
+    <div class="form-group">
+      <%= f.label :flex_stat, "Flex Stat" %>
+      <%= f.text_field :flex_stat, placeholder: "e.g. 780 GMAT · $2M ARR · Harvard undergrad", id: "portfolio_flex_stat" %>
+      <p class="hint">One braggable number or credential.</p>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :grindset_quote, "Grindset Quote" %>
+      <%= f.text_area :grindset_quote, placeholder: "Your personal motto or most sigma line…", id: "portfolio_grindset_quote" %>
+      <p class="hint">Optional. Go unhinged if you want.</p>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :resume_pdf, is_edit ? "Replace Resume PDF" : "Resume PDF" %>
+      <% if is_edit && portfolio.resume_pdf.attached? %>
+        <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:0.6rem 0.75rem; margin-bottom:0.5rem; font-size:0.875rem; display:flex; align-items:center; justify-content:space-between;">
+          <span>📄 <%= portfolio.resume_pdf.filename %></span>
+          <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; color:#dc2626; font-size:0.8rem;">
+            <%= f.check_box :remove_resume, {}, "1", "0" %> Remove
+          </label>
+        </div>
+      <% end %>
+      <%= f.file_field :resume_pdf, accept: "application/pdf", id: "portfolio_resume_pdf" %>
+      <p class="hint"><%= is_edit ? "Leave blank to keep the current file." : "PDF only. This is what the cohort will roast." %></p>
+    </div>
+
+    <%= f.submit is_edit ? "Save Changes →" : "Submit to the Arena →",
+          class: "btn btn-primary", style: "width:100%; margin-top:0.5rem;" %>
+
+    <% if is_edit %>
+      <%= link_to "Cancel", portfolio_path(portfolio), class: "btn btn-secondary",
+            style: "width:100%; margin-top:0.5rem; text-align:center; display:block;" %>
+    <% end %>
+  <% end %>
+</div>
+
+<%# ── Hidden templates for JS cloning ───────────────────────────── %>
+<template id="work-template">
+  <div class="nested-entry">
+    <button type="button" class="remove-entry-btn" onclick="removeEntry(this)">✕ Remove</button>
+    <div class="nested-grid-2" style="margin-bottom:0;">
+      <div class="form-group">
+        <label>Company</label>
+        <input type="text" name="portfolio[work_experiences_attributes][NEW_RECORD][company]" placeholder="Goldman Sachs">
+      </div>
+      <div class="form-group">
+        <label>Role / Title</label>
+        <input type="text" name="portfolio[work_experiences_attributes][NEW_RECORD][role]" placeholder="Investment Banking Analyst">
+      </div>
+      <div class="form-group">
+        <label>Start Year</label>
+        <input type="number" name="portfolio[work_experiences_attributes][NEW_RECORD][start_year]" placeholder="2021" min="1980" max="2030">
+      </div>
+      <div class="form-group">
+        <label>End Year (blank = Present)</label>
+        <input type="number" name="portfolio[work_experiences_attributes][NEW_RECORD][end_year]" placeholder="Present" min="1980" max="2030">
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>Description (optional)</label>
+      <textarea name="portfolio[work_experiences_attributes][NEW_RECORD][description]" placeholder="Key achievements or responsibilities…" style="min-height:70px;"></textarea>
+    </div>
+    <input type="hidden" name="portfolio[work_experiences_attributes][NEW_RECORD][_destroy]" value="0">
+  </div>
+</template>
+
+<template id="education-template">
+  <div class="nested-entry">
+    <button type="button" class="remove-entry-btn" onclick="removeEntry(this)">✕ Remove</button>
+    <div class="nested-grid-2" style="margin-bottom:0;">
+      <div class="form-group">
+        <label>School</label>
+        <input type="text" name="portfolio[educations_attributes][NEW_RECORD][school]" placeholder="University of Chicago">
+      </div>
+      <div class="form-group">
+        <label>Degree</label>
+        <input type="text" name="portfolio[educations_attributes][NEW_RECORD][degree]" placeholder="MBA">
+      </div>
+      <div class="form-group">
+        <label>Field of Study</label>
+        <input type="text" name="portfolio[educations_attributes][NEW_RECORD][field_of_study]" placeholder="Finance">
+      </div>
+      <div class="form-group">
+        <label>Graduation Year</label>
+        <input type="number" name="portfolio[educations_attributes][NEW_RECORD][graduation_year]" placeholder="2025" min="1950" max="2030">
+      </div>
+    </div>
+    <input type="hidden" name="portfolio[educations_attributes][NEW_RECORD][_destroy]" value="0">
+  </div>
+</template>
+
+<script>
+  function addEntry(type) {
+    const container = document.getElementById(`${type}-experience-container`) ||
+                      document.getElementById(`${type}-container`);
+    const template  = document.getElementById(`${type}-template`).content.cloneNode(true);
+    const timestamp = Date.now();
+
+    template.querySelectorAll("[name]").forEach(el => {
+      el.name = el.name.replace(/NEW_RECORD/g, timestamp);
+    });
+    template.querySelectorAll("[id]").forEach(el => {
+      el.id = el.id.replace(/NEW_RECORD/g, timestamp);
+    });
+
+    container.appendChild(template);
+  }
+
+  function removeEntry(btn) {
+    const entry        = btn.closest(".nested-entry");
+    const destroyField = entry.querySelector("[name*='_destroy']");
+    if (destroyField) {
+      destroyField.value = "1";
+      entry.style.display = "none";
+    } else {
+      entry.remove();
+    }
+  }
+</script>

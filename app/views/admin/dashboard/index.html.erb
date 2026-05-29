@@ -1,0 +1,102 @@
+<div class="container" style="max-width:900px;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem;">
+    <div>
+      <h1>Admin Panel</h1>
+      <p style="color:var(--gray-mid); font-size:0.85rem; margin-top:0.2rem;">
+        <%= @portfolios.count %> portfolios · <%= @users.count %> users · <%= @matchup_count %> matchups · <%= @roast_count %> roasts
+      </p>
+    </div>
+  </div>
+
+  <%# ── Users ──────────────────────────────────────────────────────── %>
+  <div class="card" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:0.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--maroon); margin-bottom:1rem;">Users</h2>
+    <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+      <thead>
+        <tr style="text-align:left; border-bottom:2px solid var(--border); color:var(--gray-mid); font-size:0.7rem; text-transform:uppercase; letter-spacing:.07em;">
+          <th style="padding:0.4rem 0.5rem;">Email</th>
+          <th style="padding:0.4rem 0.5rem;">Joined</th>
+          <th style="padding:0.4rem 0.5rem;">Portfolios</th>
+          <th style="padding:0.4rem 0.5rem;">Admin</th>
+          <th style="padding:0.4rem 0.5rem;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @users.each do |user| %>
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:0.6rem 0.5rem; font-weight:600;"><%= user.email %></td>
+            <td style="padding:0.6rem 0.5rem; color:var(--gray-mid);"><%= user.created_at.strftime("%b %d") %></td>
+            <td style="padding:0.6rem 0.5rem;"><%= user.portfolios.count %></td>
+            <td style="padding:0.6rem 0.5rem;">
+              <span style="background:<%= user.admin? ? '#dcfce7' : 'var(--gray-light)' %>; color:<%= user.admin? ? '#166534' : 'var(--gray-mid)' %>; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.72rem; font-weight:700;">
+                <%= user.admin? ? "Admin" : "User" %>
+              </span>
+            </td>
+            <td style="padding:0.6rem 0.5rem; text-align:right;">
+              <% unless user == current_user %>
+                <%= button_to toggle_admin_admin_user_path(user), method: :post,
+                      style: "font-size:0.72rem; padding:0.25rem 0.6rem; background:var(--gray-light); border:1px solid var(--border); border-radius:4px; cursor:pointer; font-family:inherit;" do %>
+                  <%= user.admin? ? "Revoke Admin" : "Make Admin" %>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <%# ── Portfolios ──────────────────────────────────────────────────── %>
+  <div class="card">
+    <h2 style="font-size:0.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--maroon); margin-bottom:1rem;">Portfolios</h2>
+    <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+      <thead>
+        <tr style="text-align:left; border-bottom:2px solid var(--border); color:var(--gray-mid); font-size:0.7rem; text-transform:uppercase; letter-spacing:.07em;">
+          <th style="padding:0.4rem 0.5rem;">Name</th>
+          <th style="padding:0.4rem 0.5rem;">Owner</th>
+          <th style="padding:0.4rem 0.5rem;">Program</th>
+          <th style="padding:0.4rem 0.5rem; text-align:right;">Elo</th>
+          <th style="padding:0.4rem 0.5rem;">Claimable</th>
+          <th style="padding:0.4rem 0.5rem;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @portfolios.each do |p| %>
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:0.6rem 0.5rem; font-weight:600;">
+              <%= link_to p.name.presence || p.title, portfolio_path(p),
+                    style: "color:var(--maroon); text-decoration:none;" %>
+            </td>
+            <td style="padding:0.6rem 0.5rem; font-size:0.78rem; color:var(--gray-mid);"><%= p.user.email %></td>
+            <td style="padding:0.6rem 0.5rem;">
+              <% if p.program.present? %>
+                <span style="background:var(--cream); color:var(--maroon); font-size:0.72rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:4px;"><%= p.program %></span>
+              <% else %>
+                <span style="color:#ccc;">—</span>
+              <% end %>
+            </td>
+            <td style="padding:0.6rem 0.5rem; text-align:right; font-weight:700;"><%= p.elo_rating %></td>
+            <td style="padding:0.6rem 0.5rem;">
+              <%= button_to toggle_claimable_admin_portfolio_path(p), method: :post,
+                    style: "font-size:0.72rem; padding:0.2rem 0.5rem; background:<%= p.claimable? ? '#dcfce7' : 'var(--gray-light)' %>; border:1px solid var(--border); border-radius:4px; cursor:pointer; font-family:inherit;" do %>
+                <%= p.claimable? ? "Claimable ✓" : "Locked" %>
+              <% end %>
+            </td>
+            <td style="padding:0.6rem 0.5rem; display:flex; gap:0.4rem; justify-content:flex-end;">
+              <%= button_to reset_elo_admin_portfolio_path(p), method: :post,
+                    data: { turbo_confirm: "Reset #{p.name.presence || p.title}'s Elo to 1200?" },
+                    style: "font-size:0.72rem; padding:0.25rem 0.6rem; background:#fffbeb; border:1px solid #fde68a; border-radius:4px; cursor:pointer; font-family:inherit;" do %>
+                Reset Elo
+              <% end %>
+              <%= button_to admin_portfolio_path(p), method: :delete,
+                    data: { turbo_confirm: "Delete #{p.name.presence || p.title}? This cannot be undone." },
+                    style: "font-size:0.72rem; padding:0.25rem 0.6rem; background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; border-radius:4px; cursor:pointer; font-family:inherit;" do %>
+                Delete
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

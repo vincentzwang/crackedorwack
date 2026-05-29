@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Cracked or Wack | Chicago Booth" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+    <%= yield :head %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --maroon:      #7B2D38;
+        --maroon-dark: #5C1F28;
+        --maroon-mid:  #9B3D4A;
+        --cream:       #FDF5F6;
+        --cream-mid:   #F8ECEE;
+        --charcoal:    #111827;
+        --gray-dark:   #374151;
+        --gray-mid:    #6B7280;
+        --gray-light:  #F1F5F9;
+        --border:      #E2E8F0;
+        --white:       #FFFFFF;
+
+        --shadow-sm: 0 1px 2px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.08);
+        --shadow-md: 0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -1px rgba(0,0,0,.05);
+        --shadow-lg: 0 10px 25px -5px rgba(0,0,0,.12), 0 4px 10px -3px rgba(0,0,0,.06);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        background: var(--gray-light);
+        color: var(--charcoal);
+        min-height: 100vh;
+        line-height: 1.5;
+      }
+
+      /* ── Nav ──────────────────────────────────────────────────────── */
+      nav {
+        background: var(--maroon);
+        padding: 0 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 58px;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 1px 0 rgba(255,255,255,.08), 0 4px 16px rgba(0,0,0,.3);
+      }
+      nav .brand-wrap { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; }
+      nav .brand-logo {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 1.3rem; font-weight: 700;
+        color: #fff; letter-spacing: .01em; line-height: 1;
+      }
+      nav .brand-tag {
+        font-size: 0.58rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: .14em; color: rgba(255,255,255,.5);
+        border: 1px solid rgba(255,255,255,.2);
+        padding: 0.15rem 0.5rem; border-radius: 4px;
+      }
+      nav .nav-links { display: flex; gap: 0.1rem; align-items: center; }
+      nav .nav-links a, nav .nav-links button {
+        color: rgba(255,255,255,.75); font-size: 0.8rem; font-weight: 500;
+        text-decoration: none; background: none; border: none; cursor: pointer;
+        padding: 0.4rem 0.7rem; border-radius: 6px;
+        transition: background .12s, color .12s; white-space: nowrap; font-family: inherit;
+      }
+      nav .nav-links a:hover, nav .nav-links button:hover {
+        background: rgba(255,255,255,.1); color: #fff;
+      }
+      nav .nav-links .nav-cta {
+        background: rgba(255,255,255,.15); color: #fff; font-weight: 700;
+        border: 1px solid rgba(255,255,255,.25); margin-left: 0.25rem;
+        padding: 0.38rem 0.9rem;
+      }
+      nav .nav-links .nav-cta:hover { background: rgba(255,255,255,.25); }
+
+      /* ── Flash ────────────────────────────────────────────────────── */
+      .flash { padding: 0.75rem 1.5rem; font-size: 0.85rem; font-weight: 500; }
+      .flash.notice { background: #f0fdf4; color: #166534; border-bottom: 1px solid #bbf7d0; }
+      .flash.alert  { background: #fff1f2; color: #9f1239; border-bottom: 1px solid #fecdd3; }
+
+      /* ── Layout ───────────────────────────────────────────────────── */
+      .container { max-width: 780px; margin: 0 auto; padding: 2rem 1rem; }
+
+      /* ── Cards ────────────────────────────────────────────────────── */
+      .card {
+        background: var(--white);
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+        padding: 2rem;
+      }
+      .card:hover { box-shadow: var(--shadow-md); }
+
+      /* ── Typography ───────────────────────────────────────────────── */
+      h1 {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 2.1rem; font-weight: 700;
+        color: var(--maroon); margin-bottom: 0.2rem; line-height: 1.15;
+      }
+      h2 { font-size: 0.95rem; font-weight: 500; color: var(--gray-mid); margin-bottom: 1.5rem; }
+
+      /* ── Forms ────────────────────────────────────────────────────── */
+      .form-group { margin-bottom: 1.25rem; }
+      label {
+        display: block; font-size: 0.7rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: .07em;
+        color: var(--gray-mid); margin-bottom: 0.4rem;
+      }
+      input[type=text], input[type=email], input[type=password],
+      input[type=url], input[type=number], textarea {
+        width: 100%; padding: 0.6rem 0.8rem;
+        border: 1.5px solid var(--border); border-radius: 8px;
+        font-size: 0.925rem; font-family: inherit; background: var(--white);
+        color: var(--charcoal); transition: border-color .15s, box-shadow .15s;
+      }
+      input:focus, textarea:focus {
+        outline: none; border-color: var(--maroon);
+        box-shadow: 0 0 0 3px rgba(123,45,56,.1);
+      }
+      textarea { min-height: 100px; resize: vertical; }
+      input[type=file] { font-size: 0.875rem; color: var(--gray-mid); }
+      .hint { font-size: 0.73rem; color: #9ca3af; margin-top: 0.3rem; }
+
+      /* ── Buttons ──────────────────────────────────────────────────── */
+      .btn {
+        display: inline-block; padding: 0.65rem 1.5rem; border-radius: 8px;
+        font-weight: 700; font-size: 0.875rem; cursor: pointer; border: none;
+        text-decoration: none; transition: all .15s; text-align: center;
+        font-family: inherit; letter-spacing: .01em;
+      }
+      .btn:active { transform: scale(.98); }
+      .btn-primary {
+        background: var(--maroon); color: #fff;
+        box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 0 0 1px rgba(0,0,0,.08);
+      }
+      .btn-primary:hover { background: var(--maroon-dark); box-shadow: var(--shadow-md); color: #fff; }
+      .btn-secondary { background: #fff; color: var(--gray-dark); border: 1.5px solid var(--border); }
+      .btn-secondary:hover { background: var(--gray-light); border-color: #cbd5e1; }
+
+      /* ── Section dividers ─────────────────────────────────────────── */
+      .section-divider {
+        font-size: 0.62rem; font-weight: 800; text-transform: uppercase;
+        letter-spacing: .1em; color: var(--maroon);
+        border-bottom: 1.5px solid var(--cream-mid);
+        padding-bottom: 0.35rem; margin: 1.75rem 0 1rem;
+      }
+
+      /* ── Errors ───────────────────────────────────────────────────── */
+      .errors {
+        background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px;
+        padding: 1rem; margin-bottom: 1.5rem; font-size: 0.875rem; color: #9f1239;
+      }
+      .errors ul { padding-left: 1.25rem; }
+
+      /* ── Auth ─────────────────────────────────────────────────────── */
+      .auth-footer { text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--gray-mid); }
+      .auth-footer a { color: var(--maroon); font-weight: 600; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <%= link_to root_path, class: "brand-wrap" do %>
+        <span class="brand-logo">Cracked or Wack</span>
+        <span class="brand-tag">Booth</span>
+      <% end %>
+      <div class="nav-links">
+        <% if logged_in? %>
+          <%= link_to "Leaderboard", portfolios_path %>
+          <%= link_to "🔥 Vote", new_matchup_path %>
+          <%= link_to "Bulk Upload", bulk_upload_path %>
+          <% if current_user.admin? %>
+            <%= link_to "⚙ Admin", admin_root_path %>
+          <% end %>
+          <%= link_to "+ Add Portfolio", new_portfolio_path, class: "nav-cta" %>
+          <%= button_to "Sign Out", logout_path, method: :delete %>
+        <% else %>
+          <%= link_to "Leaderboard", portfolios_path %>
+          <%= link_to "Log In", login_path %>
+          <%= link_to "Sign Up", signup_path, class: "nav-cta" %>
+        <% end %>
+      </div>
+    </nav>
+
+    <% if flash[:notice] %>
+      <div class="flash notice"><%= flash[:notice] %></div>
+    <% end %>
+    <% if flash[:alert] %>
+      <div class="flash alert"><%= flash[:alert] %></div>
+    <% end %>
+
+    <%= yield %>
+  </body>
+</html>

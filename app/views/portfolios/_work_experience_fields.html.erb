@@ -1,0 +1,29 @@
+<div class="nested-entry">
+  <button type="button" class="remove-entry-btn" onclick="removeEntry(this)">✕ Remove</button>
+  <%= wf.hidden_field :id %>
+  <%= wf.hidden_field :_destroy, value: "0" %>
+
+  <div class="nested-grid-2" style="margin-bottom:0;">
+    <div class="form-group">
+      <%= wf.label :company %>
+      <%= wf.text_field :company, placeholder: "Goldman Sachs" %>
+    </div>
+    <div class="form-group">
+      <%= wf.label :role, "Role / Title" %>
+      <%= wf.text_field :role, placeholder: "Investment Banking Analyst" %>
+    </div>
+    <div class="form-group">
+      <%= wf.label :start_year, "Start Year" %>
+      <%= wf.number_field :start_year, placeholder: "2021", min: 1980, max: 2030 %>
+    </div>
+    <div class="form-group">
+      <%= wf.label :end_year, "End Year (blank = Present)" %>
+      <%= wf.number_field :end_year, placeholder: "Present", min: 1980, max: 2030 %>
+    </div>
+  </div>
+
+  <div class="form-group" style="margin-bottom:0;">
+    <%= wf.label :description, "Description (optional)" %>
+    <%= wf.text_area :description, placeholder: "Key achievements or responsibilities…", style: "min-height:70px;" %>
+  </div>
+</div>

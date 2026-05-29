@@ -1,0 +1,207 @@
+<% content_for :head do %>
+  <meta property="og:title"        content="<%= @portfolio.name.presence || 'Anonymous' %> | Cracked or Wack">
+  <meta property="og:description"  content="<%= [@portfolio.program, @portfolio.title, @portfolio.flex_stat, "Elo #{@portfolio.elo_rating}"].compact.join(' · ') %>">
+  <meta property="og:type"         content="profile">
+  <meta name="twitter:card"        content="summary">
+  <meta name="twitter:title"       content="<%= @portfolio.name.presence || 'Anonymous' %> | Cracked or Wack">
+  <meta name="twitter:description" content="<%= @portfolio.title %> · Elo <%= @portfolio.elo_rating %>">
+<% end %>
+
+<div class="container" style="max-width:660px;">
+
+  <%# ── Header ──────────────────────────────────────────────────────── %>
+  <div style="background:var(--maroon); border-radius:12px 12px 0 0; padding:1.75rem 2rem; margin-top:2rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
+      <div style="flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.25rem;">
+          <h1 style="color:#fff; font-size:1.75rem; margin:0; line-height:1.1;">
+            <%= @portfolio.name.presence || "Anonymous" %>
+          </h1>
+          <%= render "heat_badge", portfolio: @portfolio, size: :lg %>
+        </div>
+        <% if @portfolio.program.present? %>
+          <span style="display:inline-block; background:rgba(255,255,255,.15); color:#fff; font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; padding:0.15rem 0.6rem; border-radius:4px; margin-bottom:0.4rem;"><%= @portfolio.program %></span>
+        <% end %>
+        <% if @portfolio.title.present? %>
+          <p style="color:rgba(255,255,255,.72); font-size:0.875rem; margin-bottom:0.35rem;"><%= @portfolio.title %></p>
+        <% end %>
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+          <% if @portfolio.linkedin_url.present? %>
+            <%= link_to "LinkedIn ↗", @portfolio.linkedin_url, target: "_blank", rel: "noopener",
+                  style: "color:rgba(255,255,255,.6); font-size:0.78rem; font-weight:600; text-decoration:none;" %>
+          <% end %>
+          <% if logged_in? && @portfolio.user_id == current_user.id %>
+            <%= link_to "Edit", edit_portfolio_path(@portfolio),
+                  style: "color:rgba(255,255,255,.6); font-size:0.78rem; font-weight:600; text-decoration:none; border:1px solid rgba(255,255,255,.25); padding:0.15rem 0.5rem; border-radius:4px;" %>
+          <% end %>
+          <% if logged_in? && @portfolio.claimable? && @portfolio.user_id != current_user.id %>
+            <%= button_to "Claim this profile →", claim_portfolio_path(@portfolio), method: :post,
+                  style: "background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.35); font-size:0.78rem; font-weight:700; padding:0.2rem 0.65rem; border-radius:4px; cursor:pointer; font-family:inherit;" %>
+          <% end %>
+        </div>
+      </div>
+      <div style="text-align:right; flex-shrink:0;">
+        <div style="font-size:2.5rem; font-weight:900; color:#fff; line-height:1; font-family:'EB Garamond',Georgia,serif;"><%= @portfolio.elo_rating %></div>
+        <div style="font-size:0.6rem; color:rgba(255,255,255,.5); text-transform:uppercase; letter-spacing:.1em; margin-top:0.1rem;">Elo</div>
+        <% weekly = @portfolio.weekly_elo_change %>
+        <% if weekly %>
+          <div style="font-size:0.78rem; font-weight:700; margin-top:0.25rem; color:<%= weekly >= 0 ? '#86efac' : '#fca5a5' %>;">
+            <%= weekly >= 0 ? "↑ +#{weekly}" : "↓ #{weekly}" %> this week
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Badges %>
+    <% badges = @portfolio.achievements %>
+    <% if badges.any? %>
+      <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:1rem; padding-top:0.85rem; border-top:1px solid rgba(255,255,255,.12);">
+        <% badges.each do |b| %>
+          <span title="<%= b[:name] %>: <%= b[:desc] %>"
+                style="background:rgba(255,255,255,.12); color:#fff; font-size:0.72rem; font-weight:700; padding:0.2rem 0.6rem; border-radius:999px; cursor:default; white-space:nowrap;">
+            <%= b[:emoji] %> <%= b[:name] %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# ── Body ────────────────────────────────────────────────────────── %>
+  <div class="card" style="border-radius:0 0 12px 12px; margin-bottom:1.5rem; border-top:none;">
+
+    <%# Flex stat %>
+    <% if @portfolio.flex_stat.present? %>
+      <div style="background:var(--cream); border:1px solid var(--cream-mid); border-radius:8px; padding:0.75rem 1rem; margin-bottom:1.5rem; margin-top:0.25rem;">
+        <span style="font-size:0.62rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--maroon); display:block; margin-bottom:0.2rem;">⭐ Flex Stat</span>
+        <span style="font-weight:800; font-size:1.05rem;"><%= @portfolio.flex_stat %></span>
+      </div>
+    <% end %>
+
+    <%# Grindset quote %>
+    <% if @portfolio.grindset_quote.present? %>
+      <blockquote style="border-left:3px solid var(--maroon); padding-left:1rem; color:var(--gray-mid); font-style:italic; font-size:0.875rem; margin-bottom:1.5rem; line-height:1.65;">
+        "<%= @portfolio.grindset_quote %>"
+      </blockquote>
+    <% end %>
+
+    <%# Work experience %>
+    <% if @portfolio.work_experiences.any? %>
+      <p class="section-divider">Work Experience</p>
+      <% @portfolio.work_experiences.each do |we| %>
+        <% bg, fg = avatar_colors(we.company) %>
+        <div style="display:flex; gap:0.75rem; margin-bottom:1rem; padding-bottom:1rem; border-bottom:1px solid var(--border);">
+          <% if we.domain.present? %>
+            <div style="width:40px; height:40px; border-radius:8px; border:1px solid var(--border); background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden;">
+              <img src="/logo/<%= we.domain %>" alt="<%= we.company %>"
+                   style="max-width:30px; max-height:30px; object-fit:contain; display:block;"
+                   onerror="this.parentElement.style.background='<%= bg %>'; this.parentElement.innerHTML='<span style=\'color:<%= fg %>;font-size:0.75rem;font-weight:800;\'><%= initials(we.company) %></span>';">
+            </div>
+          <% else %>
+            <div style="width:40px; height:40px; border-radius:8px; background:<%= bg %>; color:<%= fg %>; display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:800; flex-shrink:0;"><%= initials(we.company) %></div>
+          <% end %>
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.25rem;">
+              <div>
+                <span style="font-weight:700; font-size:0.95rem;"><%= we.role %></span>
+                <span style="color:var(--gray-mid); font-size:0.875rem;"> · <%= we.company %></span>
+              </div>
+              <span style="font-size:0.75rem; color:var(--gray-mid); white-space:nowrap;"><%= we.years %></span>
+            </div>
+            <% if we.description.present? %>
+              <p style="font-size:0.82rem; color:var(--gray-mid); margin-top:0.3rem; line-height:1.55;"><%= we.description %></p>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# Education %>
+    <% if @portfolio.educations.any? %>
+      <p class="section-divider">Education</p>
+      <% @portfolio.educations.each do |ed| %>
+        <div style="margin-bottom:0.75rem; display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.25rem;">
+          <div>
+            <span style="font-weight:700; font-size:0.95rem;"><%= ed.school %></span>
+            <% if ed.degree.present? || ed.field_of_study.present? %>
+              <span style="color:var(--gray-mid); font-size:0.875rem;"> · <%= [ed.degree, ed.field_of_study].compact.join(", ") %></span>
+            <% end %>
+          </div>
+          <% if ed.graduation_year.present? %>
+            <span style="font-size:0.75rem; color:var(--gray-mid);"><%= ed.graduation_year %></span>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# Resume %>
+    <% if @portfolio.resume_pdf.attached? %>
+      <p class="section-divider">Resume</p>
+      <%= link_to "Download PDF", rails_blob_path(@portfolio.resume_pdf, disposition: "attachment"),
+            class: "btn btn-secondary", style: "font-size:0.85rem;" %>
+    <% end %>
+
+    <%# Elo History %>
+    <% if @portfolio.elo_snapshots.count >= 2 %>
+      <p class="section-divider">Elo History</p>
+      <div style="display:flex; align-items:flex-end; gap:1.25rem; margin-bottom:0.5rem;">
+        <%= elo_sparkline(@portfolio, width: 260, height: 48) %>
+        <div style="font-size:0.72rem; color:var(--gray-mid); line-height:1.8;">
+          <div>Peak <strong><%= @portfolio.elo_snapshots.maximum(:elo_rating) %></strong></div>
+          <div>Low  <strong><%= @portfolio.elo_snapshots.minimum(:elo_rating) %></strong></div>
+        </div>
+      </div>
+    <% end %>
+
+    <%# Stats footer %>
+    <div style="display:flex; gap:1.5rem; font-size:0.78rem; color:var(--gray-mid); border-top:1px solid var(--border); padding-top:1rem; margin-top:1.5rem; flex-wrap:wrap;">
+      <span><strong style="color:#166534;"><%= @portfolio.won_matchups.count %></strong> wins</span>
+      <span><strong style="color:#9f1239;"><%= @portfolio.lost_matchups.count %></strong> losses</span>
+      <span><strong><%= number_with_precision(@portfolio.win_rate * 100, precision: 0) %>%</strong> win rate</span>
+    </div>
+  </div>
+
+  <%# ── Roasts ───────────────────────────────────────────────────────── %>
+  <div class="card" id="roasts" style="margin-bottom:2rem;">
+    <p class="section-divider" style="margin-top:0;">🔥 Roast Board <span style="color:var(--gray-mid); font-weight:400; font-size:0.75rem; text-transform:none; letter-spacing:0;">(<%= @portfolio.roasts.count %>)</span></p>
+
+    <% if logged_in? %>
+      <%= form_with url: roasts_path, method: :post, style: "margin-bottom:1.25rem;" do |f| %>
+        <%= f.hidden_field :portfolio_id, value: @portfolio.id %>
+        <div style="display:flex; gap:0.5rem;">
+          <%= f.text_field :content,
+                placeholder: "Drop your roast (280 chars max)…",
+                maxlength: 280,
+                style: "flex:1; padding:0.55rem 0.75rem; border:1.5px solid var(--border); border-radius:8px; font-size:0.875rem; font-family:inherit;" %>
+          <%= f.submit "🔥 Roast",
+                style: "background:var(--maroon); color:#fff; border:none; border-radius:8px; padding:0.55rem 1rem; font-weight:700; font-size:0.875rem; cursor:pointer; font-family:inherit; white-space:nowrap;" %>
+        </div>
+      <% end %>
+    <% else %>
+      <p style="font-size:0.82rem; color:var(--gray-mid); margin-bottom:1rem;">
+        <%= link_to "Log in", login_path, style: "color:var(--maroon); font-weight:600;" %> to drop a roast.
+      </p>
+    <% end %>
+
+    <% if @portfolio.roasts.any? %>
+      <div style="display:flex; flex-direction:column; gap:0.6rem;">
+        <% @portfolio.roasts.each do |roast| %>
+          <div style="background:var(--gray-light); border-radius:8px; padding:0.65rem 0.85rem; display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+            <div>
+              <p style="font-size:0.875rem; color:var(--charcoal); line-height:1.4;"><%= roast.content %></p>
+              <p style="font-size:0.68rem; color:var(--gray-mid); margin-top:0.2rem;">Anonymous · <%= time_ago_in_words(roast.created_at) %> ago</p>
+            </div>
+            <% if logged_in? && current_user.admin? %>
+              <%= button_to roast_path(roast), method: :delete,
+                    style: "background:none; border:none; color:#9f1239; font-size:0.72rem; cursor:pointer; padding:0; white-space:nowrap;" do %>
+                Remove
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p style="font-size:0.82rem; color:var(--gray-mid); text-align:center; padding:1rem 0;">No roasts yet. Be the first to drop one.</p>
+    <% end %>
+  </div>
+
+</div>

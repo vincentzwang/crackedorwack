@@ -1,0 +1,98 @@
+<div class="container">
+  <%# Program filter tabs %>
+  <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+    <% ([nil] + Portfolio::PROGRAMS).each do |prog| %>
+      <% active = @program == prog %>
+      <%= link_to portfolios_path(program: prog),
+            style: "padding:0.35rem 0.85rem; border-radius:999px; font-size:0.75rem; font-weight:700; text-decoration:none; border:1.5px solid #{active ? 'var(--maroon)' : 'var(--border)'}; background:#{active ? 'var(--maroon)' : 'var(--white)'}; color:#{active ? '#fff' : 'var(--gray-mid)'}; transition:all .12s;" do %>
+        <%= prog || "All" %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h1>Leaderboard</h1>
+      <p style="color:var(--gray-mid); font-size:0.85rem; margin-top:0.2rem;">
+        <%= @portfolios.count %> portfolios · ranked by Elo
+      </p>
+    </div>
+    <% if logged_in? %>
+      <%= link_to "+ Add Portfolio", new_portfolio_path, class: "btn btn-primary" %>
+    <% end %>
+  </div>
+
+  <% if @portfolios.empty? %>
+    <div class="card" style="text-align:center; padding:3rem;">
+      <p style="color:var(--gray-mid); margin-bottom:1rem;">No portfolios yet. Be the first to enter the arena.</p>
+      <%= link_to "Upload Resume →", new_portfolio_path, class: "btn btn-primary" %>
+    </div>
+  <% else %>
+    <div style="border-radius:12px; overflow:hidden; border:1px solid var(--border); box-shadow:var(--shadow-md);">
+      <%# Header row %>
+      <div style="display:grid; grid-template-columns:3rem 1fr auto auto 2.5rem; background:var(--maroon); color:rgba(255,255,255,.6); font-size:0.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; padding:0.65rem 1rem;">
+        <span>#</span>
+        <span>Candidate</span>
+        <span style="text-align:right; padding-right:1.25rem;">Elo</span>
+        <span style="text-align:right;">W&nbsp;/&nbsp;L</span>
+        <span></span>
+      </div>
+
+      <% @portfolios.each_with_index do |portfolio, i| %>
+        <% is_top3 = i < 3 %>
+        <div style="display:grid; grid-template-columns:3rem 1fr auto auto 2.5rem; align-items:center; padding:0.75rem 1rem; background:<%= is_top3 ? 'var(--cream)' : 'var(--white)' %>; border-top:1px solid var(--border); transition:background .1s;"
+             onmouseover="this.style.background='#F8ECEE'" onmouseout="this.style.background='<%= is_top3 ? "var(--cream)" : "var(--white)" %>'">
+
+          <%# Rank %>
+          <div style="font-size:<%= is_top3 ? '1.25rem' : '0.8rem' %>; font-weight:<%= is_top3 ? '900' : '600' %>; color:<%= is_top3 ? 'var(--maroon)' : 'var(--gray-mid)' %>;">
+            <%= i == 0 ? "🥇" : i == 1 ? "🥈" : i == 2 ? "🥉" : "##{i+1}" %>
+          </div>
+
+          <%# Name + details %>
+          <div style="min-width:0;">
+            <%= link_to portfolio_path(portfolio), style: "text-decoration:none; color:inherit; display:block;" do %>
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                <span style="font-weight:700; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  <%= portfolio.name.presence || "Anonymous" %>
+                </span>
+                <%= render "heat_badge", portfolio: portfolio, size: :sm %>
+              </div>
+              <div style="font-size:0.75rem; color:var(--gray-mid); margin-top:0.1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:340px;">
+                <%= portfolio.title.presence || "No title" %>
+                <% if portfolio.flex_stat.present? %>
+                  <span style="color:var(--maroon); font-weight:600;"> · <%= portfolio.flex_stat %></span>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+
+          <%# Elo + weekly change %>
+          <div style="text-align:right; padding-right:1.25rem;">
+            <span style="font-size:1.1rem; font-weight:900; color:var(--maroon); font-family:'EB Garamond',Georgia,serif;"><%= portfolio.elo_rating %></span>
+            <% delta = portfolio.weekly_elo_change %>
+            <% if delta %>
+              <div style="font-size:0.68rem; font-weight:700; color:<%= delta >= 0 ? '#166534' : '#9f1239' %>; white-space:nowrap;">
+                <%= delta >= 0 ? "↑ +#{delta}" : "↓ #{delta}" %>
+              </div>
+            <% end %>
+          </div>
+
+          <%# W/L %>
+          <div style="text-align:right; font-size:0.78rem; white-space:nowrap;">
+            <span style="color:#166534; font-weight:700;"><%= portfolio.won_matchups.count %>W</span>
+            <span style="color:var(--border);"> / </span>
+            <span style="color:#9f1239; font-weight:700;"><%= portfolio.lost_matchups.count %>L</span>
+          </div>
+
+          <%# Edit link %>
+          <div style="text-align:center;">
+            <% if logged_in? && portfolio.user_id == current_user.id %>
+              <%= link_to "Edit", edit_portfolio_path(portfolio),
+                    style: "font-size:0.72rem; color:var(--gray-mid); text-decoration:none; font-weight:600; padding:0.25rem 0.5rem; border-radius:4px; background:var(--gray-light);" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

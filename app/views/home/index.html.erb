@@ -1,0 +1,147 @@
+<style>
+  .hero {
+    background: var(--maroon);
+    background-image: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(155,61,74,.6) 0%, transparent 70%);
+    min-height: 480px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 5rem 1.5rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,.03) 39px, rgba(255,255,255,.03) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,.03) 39px, rgba(255,255,255,.03) 40px);
+  }
+  .hero-eyebrow {
+    font-size: 0.65rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .2em; color: rgba(255,255,255,.45);
+    margin-bottom: 1.25rem; position: relative;
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.15);
+    max-width: 60px;
+  }
+  .hero-title {
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 700; color: #fff; line-height: 1.0;
+    letter-spacing: -.01em; position: relative;
+    margin-bottom: 1.25rem;
+  }
+  .hero-title em { font-style: italic; color: rgba(255,255,255,.65); }
+  .hero-sub {
+    font-size: 1.05rem; color: rgba(255,255,255,.6);
+    max-width: 420px; line-height: 1.65; position: relative;
+    margin-bottom: 2.5rem;
+  }
+  .hero-ctas { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; position: relative; }
+  .hero-btn-primary {
+    background: #fff; color: var(--maroon); font-weight: 800;
+    font-size: 0.9rem; padding: 0.75rem 1.75rem; border-radius: 8px;
+    text-decoration: none; letter-spacing: .01em;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    transition: transform .15s, box-shadow .15s;
+    display: inline-block;
+  }
+  .hero-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .hero-btn-ghost {
+    background: transparent; color: rgba(255,255,255,.8); font-weight: 600;
+    font-size: 0.9rem; padding: 0.75rem 1.75rem; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.25); text-decoration: none;
+    transition: background .15s, color .15s; display: inline-block;
+  }
+  .hero-btn-ghost:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+  .stats-bar {
+    background: var(--maroon-dark);
+    border-top: 1px solid rgba(255,255,255,.08);
+    display: flex; justify-content: center;
+    gap: 0; flex-wrap: wrap;
+  }
+  .stat-item {
+    padding: 0.9rem 2.5rem;
+    border-right: 1px solid rgba(255,255,255,.08);
+    text-align: center;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-size: 1.4rem; font-weight: 900; color: #fff; line-height: 1; }
+  .stat-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.4); margin-top: 0.2rem; }
+
+  .how-section { max-width: 780px; margin: 3rem auto; padding: 0 1rem; }
+  .how-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; }
+  @media (max-width: 600px) { .how-grid { grid-template-columns: 1fr; } }
+  .how-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem; position: relative; overflow: hidden;
+  }
+  .how-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--maroon);
+  }
+  .how-num {
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 3rem; font-weight: 700; color: var(--cream-mid);
+    line-height: 1; margin-bottom: 0.5rem;
+  }
+  .how-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 0.4rem; }
+  .how-desc { font-size: 0.8rem; color: var(--gray-mid); line-height: 1.55; }
+</style>
+
+<div class="hero">
+  <div class="hero-eyebrow">Chicago Booth · Class Competition</div>
+  <h1 class="hero-title">
+    Cracked<br><em>or Wack?</em>
+  </h1>
+  <p class="hero-sub">
+    Upload your credentials. Face the cohort. Every vote moves your Elo.
+    Only one can be the most cracked.
+  </p>
+  <div class="hero-ctas">
+    <% if logged_in? %>
+      <%= link_to "🔥 Vote Now", new_matchup_path, class: "hero-btn-primary" %>
+      <%= link_to "View Leaderboard", portfolios_path, class: "hero-btn-ghost" %>
+    <% else %>
+      <%= link_to "Enter the Arena →", signup_path, class: "hero-btn-primary" %>
+      <%= link_to "Log In", login_path, class: "hero-btn-ghost" %>
+    <% end %>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num"><%= Portfolio.count %></div>
+    <div class="stat-label">Portfolios</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num"><%= Matchup.count %></div>
+    <div class="stat-label">Matchups</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num"><%= Portfolio.maximum(:elo_rating) || 1200 %></div>
+    <div class="stat-label">Peak Elo</div>
+  </div>
+</div>
+
+<div class="how-section">
+  <div class="how-grid">
+    <% [
+      ["01", "Upload", "Add your resume, work history, education, and flex stat. AI fills everything from a PDF."],
+      ["02", "Vote", "Head-to-head matchups against the cohort. Pick who's more cracked."],
+      ["03", "Rank", "Every vote shifts Elo. Climb the leaderboard. Prove it."]
+    ].each do |num, title, desc| %>
+      <div class="how-card">
+        <div class="how-num"><%= num %></div>
+        <div class="how-title"><%= title %></div>
+        <div class="how-desc"><%= desc %></div>
+      </div>
+    <% end %>
+  </div>
+</div>

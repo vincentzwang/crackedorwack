@@ -1,0 +1,138 @@
+<% heat  = portfolio.heat %>
+<% blind ||= false %>
+<div class="vote-card <%= 'is-hot' if heat == :hot %> <%= 'is-on-fire' if heat == :on_fire %>"
+     id="card-<%= portfolio.id %>"
+     data-portfolio-id="<%= portfolio.id %>"
+     data-name="<%= portfolio.name.presence || 'Anonymous' %>"
+     data-title="<%= portfolio.title.to_s.truncate(60) %>"
+     data-elo="<%= portfolio.elo_rating %>">
+
+  <%# ── Top band ─────────────────────────────────────────────────── %>
+  <div class="card-top">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.6rem;">
+      <div style="flex:1; min-width:0;">
+        <% if blind %>
+          <div class="candidate-name" style="color:rgba(255,255,255,.3); font-style:italic; font-size:1.1rem;">Hidden</div>
+        <% else %>
+          <div class="candidate-name"><%= portfolio.name.presence || "Anonymous" %></div>
+          <% if portfolio.title.present? %>
+            <div class="candidate-role"><%= portfolio.title.truncate(70) %></div>
+          <% end %>
+        <% end %>
+      </div>
+      <div style="text-align:right; flex-shrink:0;">
+        <span class="elo-chip">⚡ <%= portfolio.elo_rating %></span>
+        <div style="font-size:0.65rem; color:rgba(255,255,255,.5); margin-top:0.25rem; text-align:right;">Elo</div>
+      </div>
+    </div>
+
+    <% unless blind %>
+      <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+        <% if heat != :none %>
+          <%= render "heat_badge", portfolio: portfolio, size: :sm %>
+        <% end %>
+        <% if portfolio.linkedin_url.present? %>
+          <%= link_to "LinkedIn ↗", portfolio.linkedin_url,
+                target: "_blank", rel: "noopener",
+                style: "font-size:0.72rem; color:rgba(255,255,255,.65); font-weight:600; text-decoration:none;" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card-body">
+
+    <%# ── Flex stat ────────────────────────────────────────────────── %>
+    <% if portfolio.flex_stat.present? %>
+      <div style="margin-top:0.75rem;">
+        <div class="flex-chip">
+          <span class="flex-chip-label">⭐ Flex Stat</span>
+          <span class="flex-chip-value"><%= portfolio.flex_stat %></span>
+        </div>
+      </div>
+    <% end %>
+
+    <%# ── Work experience ──────────────────────────────────────────── %>
+    <% jobs = portfolio.work_experiences.first(3) %>
+    <% if jobs.any? %>
+      <div class="section-head">Experience</div>
+      <% jobs.each do |we| %>
+        <% bg, fg = avatar_colors(we.company) %>
+        <div class="job-row">
+          <% if we.domain.present? %>
+            <div style="width:36px; height:36px; border-radius:8px; border:1px solid var(--border); background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden;">
+              <img src="/logo/<%= we.domain %>"
+                   alt="<%= we.company %>"
+                   style="max-width:26px; max-height:26px; object-fit:contain; display:block;"
+                   onerror="this.parentElement.style.background='<%= bg %>'; this.parentElement.innerHTML='<span style=\'color:<%= fg %>;font-size:0.68rem;font-weight:800;\'><%= initials(we.company) %></span>';">
+            </div>
+          <% else %>
+            <div class="company-avatar" style="background:<%= bg %>; color:<%= fg %>;"><%= initials(we.company) %></div>
+          <% end %>
+          <div class="job-info">
+            <div class="job-role"><%= we.role %></div>
+            <% unless blind %>
+              <div class="job-company"><%= we.company %> <span class="job-years">· <%= we.years %></span></div>
+            <% else %>
+              <div class="job-company"><span class="job-years"><%= we.years %></span></div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# ── Education ────────────────────────────────────────────────── %>
+    <% eds = portfolio.educations.first(2) %>
+    <% if eds.any? %>
+      <div class="section-head">Education</div>
+      <% eds.each do |ed| %>
+        <div class="edu-row">
+          <div>
+            <% if blind %>
+              <div class="edu-school" style="color:var(--gray-mid); font-style:italic;">Hidden</div>
+            <% else %>
+              <div class="edu-school"><%= ed.school %></div>
+              <% if ed.degree.present? || ed.field_of_study.present? %>
+                <div class="edu-detail"><%= [ed.degree, ed.field_of_study].compact.join(" · ") %></div>
+              <% end %>
+            <% end %>
+          </div>
+          <% if ed.graduation_year.present? %>
+            <span class="edu-year">'<%= ed.graduation_year.to_s.last(2) %></span>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# ── Grindset quote ───────────────────────────────────────────── %>
+    <% if portfolio.grindset_quote.present? %>
+      <p style="font-style:italic; font-size:0.78rem; color:var(--gray-mid); border-left:2px solid var(--maroon); padding-left:0.6rem; margin:0.75rem 0 0; line-height:1.5;">
+        "<%= portfolio.grindset_quote.truncate(120) %>"
+      </p>
+    <% end %>
+
+  </div>
+
+  <%# ── Footer ──────────────────────────────────────────────────────── %>
+  <div class="card-footer">
+    <div class="wl-bar">
+      <span><span style="color:#166534; font-weight:700;"><%= portfolio.won_matchups.count %>W</span> / <span style="color:#9f1239; font-weight:700;"><%= portfolio.lost_matchups.count %>L</span></span>
+      <% if portfolio.resume_pdf.attached? %>
+        <span>·</span>
+        <%= link_to "📄 Resume", rails_blob_path(portfolio.resume_pdf, disposition: "inline"),
+              target: "_blank", style: "color:var(--gray-mid); text-decoration:none; font-weight:600;" %>
+      <% end %>
+    </div>
+
+    <%= form_with url: matchups_path, method: :post,
+          html: { id: "vote-form-#{portfolio.id}", onsubmit: "return false;" } do |f| %>
+      <%= f.hidden_field :winner_portfolio_id, value: portfolio.id %>
+      <%= f.hidden_field :loser_portfolio_id,  value: opponent.id %>
+      <button type="button" class="vote-btn"
+              onclick="castVote(<%= portfolio.id %>, <%= opponent.id %>, <%= blind %>)">
+        🔥 This one's cracked
+      </button>
+    <% end %>
+  </div>
+
+</div>

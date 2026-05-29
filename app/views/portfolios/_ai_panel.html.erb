@@ -1,0 +1,186 @@
+<%# AI Auto-Fill panel — shared between new and edit %>
+<div class="card" style="margin-top: 2rem; border: 2px solid #fde68a;">
+  <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+    <span style="font-size: 1.4rem;">✨</span>
+    <h1 style="font-size: 1.2rem; margin: 0;">AI Auto-Fill</h1>
+  </div>
+  <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1.25rem;">
+    Drop your resume PDF, paste a LinkedIn URL, or paste any background text and we'll fill the form for you.
+  </p>
+
+  <div id="ai-tabs" style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem;">
+    <button onclick="showTab('tab-pdf')" id="btn-pdf"
+            style="flex:1; padding:0.5rem; border-radius:6px; border:1px solid #d1d5db; background:#111; color:#fff; font-weight:700; cursor:pointer; font-size:0.8rem;">
+      📄 Upload PDF
+    </button>
+    <button onclick="showTab('tab-url')" id="btn-url"
+            style="flex:1; padding:0.5rem; border-radius:6px; border:1px solid #d1d5db; background:#f9fafb; color:#374151; font-weight:700; cursor:pointer; font-size:0.8rem;">
+      🔗 LinkedIn URL
+    </button>
+    <button onclick="showTab('tab-text')" id="btn-text"
+            style="flex:1; padding:0.5rem; border-radius:6px; border:1px solid #d1d5db; background:#f9fafb; color:#374151; font-weight:700; cursor:pointer; font-size:0.8rem;">
+      📋 Paste Text
+    </button>
+  </div>
+
+  <div id="tab-pdf">
+    <div class="form-group">
+      <label for="ai_pdf">Resume PDF</label>
+      <input type="file" id="ai_pdf" accept="application/pdf">
+      <p class="hint">LinkedIn lets you export your profile to PDF — use that!</p>
+    </div>
+  </div>
+
+  <div id="tab-url" style="display:none;">
+    <div class="form-group">
+      <label for="ai_url">LinkedIn Profile URL</label>
+      <input type="text" id="ai_url" placeholder="https://www.linkedin.com/in/yourname">
+      <p class="hint">⚠️ LinkedIn blocks automated access. If this fails, use <strong>📄 Upload PDF</strong> (LinkedIn → More → Save to PDF) or <strong>📋 Paste Text</strong>.</p>
+    </div>
+  </div>
+
+  <div id="tab-text" style="display:none;">
+    <div class="form-group">
+      <label for="ai_text">Paste your background</label>
+      <textarea id="ai_text" style="min-height:120px;" placeholder="Paste your LinkedIn About section, resume summary, or any background text here…"></textarea>
+    </div>
+  </div>
+
+  <div id="ai-error" style="display:none; color:#991b1b; font-size:0.875rem; margin-bottom:0.75rem;"></div>
+
+  <button id="ai-btn" onclick="runAiParse()"
+          style="width:100%; padding:0.65rem; background:#f59e0b; border:none; border-radius:8px; font-weight:800; font-size:0.95rem; cursor:pointer;">
+    ✨ Analyze &amp; Auto-Fill
+  </button>
+</div>
+
+<div style="text-align:center; margin: 1rem 0; font-size:0.8rem; color:#9ca3af;">— or fill in manually below —</div>
+
+<script>
+  const parseUrl = "<%= parse_portfolios_path %>";
+
+  function showTab(id) {
+    ["tab-pdf","tab-url","tab-text"].forEach(t => {
+      document.getElementById(t).style.display = t === id ? "" : "none";
+    });
+    const map = { "tab-pdf": "btn-pdf", "tab-url": "btn-url", "tab-text": "btn-text" };
+    Object.values(map).forEach(b => {
+      const btn = document.getElementById(b);
+      btn.style.background = "#f9fafb";
+      btn.style.color = "#374151";
+    });
+    const active = document.getElementById(map[id]);
+    active.style.background = "#111";
+    active.style.color = "#fff";
+  }
+
+  async function runAiParse() {
+    const btn = document.getElementById("ai-btn");
+    const errBox = document.getElementById("ai-error");
+    errBox.style.display = "none";
+
+    const pdfVisible  = document.getElementById("tab-pdf").style.display  !== "none";
+    const urlVisible  = document.getElementById("tab-url").style.display  !== "none";
+    const textVisible = document.getElementById("tab-text").style.display !== "none";
+
+    const formData = new FormData();
+
+    if (pdfVisible) {
+      const file = document.getElementById("ai_pdf").files[0];
+      if (!file) { showError("Please select a PDF file."); return; }
+      formData.append("resume_file", file);
+    } else if (urlVisible) {
+      const url = document.getElementById("ai_url").value.trim();
+      if (!url) { showError("Please enter a LinkedIn URL."); return; }
+      formData.append("linkedin_url", url);
+    } else if (textVisible) {
+      const text = document.getElementById("ai_text").value.trim();
+      if (!text) { showError("Please paste some text."); return; }
+      formData.append("raw_text", text);
+    }
+
+    btn.textContent = "Analyzing… ✨";
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(parseUrl, {
+        method: "POST",
+        body: formData,
+        headers: { "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" }
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        if (data.error === "LINKEDIN_BLOCKED") {
+          showLinkedInBlockedError();
+        } else {
+          showError(data.error || "Something went wrong.");
+        }
+        return;
+      }
+
+      if (data.name)           document.getElementById("portfolio_name").value           = data.name;
+      if (data.linkedin_url)   document.getElementById("portfolio_linkedin_url").value   = data.linkedin_url;
+      if (data.title)          document.getElementById("portfolio_title").value           = data.title;
+      if (data.flex_stat)      document.getElementById("portfolio_flex_stat").value       = data.flex_stat;
+      if (data.grindset_quote) document.getElementById("portfolio_grindset_quote").value  = data.grindset_quote;
+
+      if (data.work_experiences?.length) {
+        data.work_experiences.forEach(we => {
+          addEntry("work");
+          const entries = document.querySelectorAll("#work-experience-container .nested-entry, #work-container .nested-entry");
+          const last = entries[entries.length - 1];
+          setField(last, "company",    we.company    || "");
+          setField(last, "role",       we.role       || "");
+          setField(last, "start_year", we.start_year || "");
+          setField(last, "end_year",   we.end_year   || "");
+          setField(last, "description",we.description|| "");
+        });
+      }
+      if (data.educations?.length) {
+        data.educations.forEach(ed => {
+          addEntry("education");
+          const entries = document.querySelectorAll("#education-container .nested-entry");
+          const last = entries[entries.length - 1];
+          setField(last, "school",          ed.school          || "");
+          setField(last, "degree",          ed.degree          || "");
+          setField(last, "field_of_study",  ed.field_of_study  || "");
+          setField(last, "graduation_year", ed.graduation_year || "");
+        });
+      }
+
+      btn.textContent = "✅ Fields filled! Review below and submit.";
+      btn.style.background = "#d1fae5";
+      btn.style.color = "#065f46";
+    } catch (e) {
+      showError("Network error. Is the server running?");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showLinkedInBlockedError() {
+    const errBox = document.getElementById("ai-error");
+    errBox.innerHTML = `
+      <strong>LinkedIn blocks automated access.</strong> Use one of these instead:<br><br>
+      <b>Option 1 — Export PDF:</b> Go to your LinkedIn profile → "More" → "Save to PDF" → upload that PDF using the 📄 tab above.<br><br>
+      <b>Option 2 — Paste text:</b> Switch to the 📋 tab and paste your LinkedIn About section or any resume text.
+    `;
+    errBox.style.display = "block";
+    document.getElementById("ai-btn").textContent = "✨ Analyze & Auto-Fill";
+    document.getElementById("ai-btn").disabled = false;
+  }
+
+  function setField(container, key, value) {
+    const el = [...container.querySelectorAll("[name]")].find(i => i.name.includes(`][${key}]`));
+    if (el) el.value = value;
+  }
+
+  function showError(msg) {
+    const errBox = document.getElementById("ai-error");
+    errBox.textContent = msg;
+    errBox.style.display = "block";
+    document.getElementById("ai-btn").textContent = "✨ Analyze & Auto-Fill";
+    document.getElementById("ai-btn").disabled = false;
+  }
+</script>

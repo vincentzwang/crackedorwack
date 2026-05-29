@@ -1,0 +1,123 @@
+<div class="container" style="max-width:680px;">
+  <div style="margin-bottom:1.5rem; margin-top:0.5rem;">
+    <h1>Bulk Upload Resumes</h1>
+    <h2>Drop multiple PDFs — a profile is created for each one automatically</h2>
+  </div>
+
+  <%# ── Upload form ─────────────────────────────────────────────────── %>
+  <div class="card" style="margin-bottom:1.5rem;">
+    <%= form_with url: bulk_upload_path, method: :post, html: { multipart: true, id: "bulk-form" } do |f| %>
+      <div id="drop-zone"
+           style="border:2px dashed var(--border); border-radius:10px; padding:2.5rem; text-align:center; cursor:pointer; transition:border-color .2s, background .2s;"
+           ondragover="event.preventDefault(); this.style.borderColor='var(--maroon)'; this.style.background='var(--gold-pale)';"
+           ondragleave="this.style.borderColor='var(--border)'; this.style.background='';"
+           ondrop="handleDrop(event)"
+           onclick="document.getElementById('pdf-input').click()">
+        <div style="font-size:2.5rem; margin-bottom:0.5rem;">📄</div>
+        <div style="font-weight:700; font-size:1rem; color:var(--charcoal); margin-bottom:0.25rem;">
+          Click or drag PDFs here
+        </div>
+        <div style="font-size:0.8rem; color:var(--gray-mid);">Select as many resume PDFs as you like</div>
+      </div>
+
+      <input type="file" id="pdf-input" name="pdfs[]" multiple accept="application/pdf"
+             style="display:none;" onchange="showSelected(this)">
+
+      <div id="file-list" style="margin-top:1rem; display:none;">
+        <p style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--gray-mid); margin-bottom:0.5rem;">
+          Selected files
+        </p>
+        <ul id="file-names" style="list-style:none; font-size:0.85rem; color:var(--charcoal); line-height:2;"></ul>
+      </div>
+
+      <button type="submit" id="submit-btn" class="btn btn-primary"
+              style="width:100%; margin-top:1.25rem; font-size:1rem;"
+              onclick="setLoading(this)" disabled>
+        ✨ Create Profiles
+      </button>
+
+      <p style="font-size:0.75rem; color:var(--gray-mid); text-align:center; margin-top:0.6rem;">
+        Each PDF takes ~5 seconds to process. Don't close this tab.
+      </p>
+    <% end %>
+  </div>
+
+  <%# ── Results ─────────────────────────────────────────────────────── %>
+  <% if @results.any? %>
+    <div class="card">
+      <p style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--gray-mid); margin-bottom:1rem;">
+        Results — <%= @results.count { |r| r[:status] == :ok } %> created,
+        <%= @results.count { |r| r[:status] == :error } %> failed
+      </p>
+
+      <% @results.each do |result| %>
+        <div style="display:flex; align-items:center; gap:0.75rem; padding:0.65rem 0; border-bottom:1px solid var(--border);">
+          <% if result[:status] == :ok %>
+            <span style="font-size:1.1rem;">✅</span>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:600; font-size:0.875rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <%= result[:filename] %>
+              </div>
+              <div style="font-size:0.78rem; color:var(--gray-mid);">
+                → <%= result[:portfolio].name.presence || "Anonymous" %> · <%= result[:portfolio].title %>
+              </div>
+            </div>
+            <%= link_to "View →", portfolio_path(result[:portfolio]),
+                  style: "font-size:0.78rem; color:var(--maroon); font-weight:700; text-decoration:none; white-space:nowrap;" %>
+          <% else %>
+            <span style="font-size:1.1rem;">❌</span>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:600; font-size:0.875rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <%= result[:filename] %>
+              </div>
+              <div style="font-size:0.78rem; color:#9f1239;"><%= result[:message] %></div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <div style="margin-top:1rem; display:flex; gap:0.75rem;">
+        <%= link_to "View Leaderboard", portfolios_path, class: "btn btn-primary", style: "font-size:0.85rem;" %>
+        <%= link_to "Upload More", bulk_upload_path, class: "btn btn-secondary", style: "font-size:0.85rem;" %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<script>
+  const input = document.getElementById("pdf-input");
+  const btn   = document.getElementById("submit-btn");
+
+  function showSelected(input) {
+    const list = document.getElementById("file-list");
+    const names = document.getElementById("file-names");
+    names.innerHTML = "";
+    if (input.files.length === 0) { list.style.display = "none"; btn.disabled = true; return; }
+    [...input.files].forEach(f => {
+      const li = document.createElement("li");
+      li.textContent = "📄 " + f.name;
+      names.appendChild(li);
+    });
+    list.style.display = "block";
+    btn.disabled = false;
+    btn.textContent = `✨ Create ${input.files.length} Profile${input.files.length > 1 ? "s" : ""}`;
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    const drop = e.currentTarget;
+    drop.style.borderColor = "var(--border)";
+    drop.style.background = "";
+    const dt = new DataTransfer();
+    [...e.dataTransfer.files].filter(f => f.type === "application/pdf").forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    showSelected(input);
+  }
+
+  function setLoading(btn) {
+    setTimeout(() => {
+      btn.textContent = `⏳ Processing ${input.files.length} file${input.files.length > 1 ? "s" : ""}… please wait`;
+      btn.disabled = true;
+    }, 10);
+  }
+</script>

@@ -1,0 +1,27 @@
+<%# Renders a heat badge. Pass `portfolio:` and optional `size: :sm/:lg` %>
+<% streak = portfolio.win_streak %>
+<% heat   = portfolio.heat %>
+<% return if heat == :none %>
+
+<% label = heat == :on_fire ? "🔥 On Fire · #{streak} in a row" : "🔥 #{streak}-win streak" %>
+<% bg    = heat == :on_fire ? "linear-gradient(90deg,#c0392b,#e67e22)" : "linear-gradient(90deg,#922b21,#c0392b)" %>
+
+<span style="
+  display:inline-flex; align-items:center; gap:0.3rem;
+  background:<%= bg %>;
+  color:#fff;
+  font-size:<%= size == :lg ? '0.78rem' : '0.65rem' %>;
+  font-weight:800;
+  padding:<%= size == :lg ? '0.3rem 0.75rem' : '0.18rem 0.5rem' %>;
+  border-radius:999px;
+  letter-spacing:.03em;
+  box-shadow: 0 0 <%= heat == :on_fire ? '10px 3px' : '6px 1px' %> rgba(192,57,43,.5);
+  animation: pulse-hot 1.8s ease-in-out infinite;
+"><%= label %></span>
+
+<style>
+  @keyframes pulse-hot {
+    0%, 100% { box-shadow: 0 0 <%= heat == :on_fire ? '10px 3px' : '6px 1px' %> rgba(192,57,43,.5); }
+    50%       { box-shadow: 0 0 <%= heat == :on_fire ? '18px 5px' : '10px 2px' %> rgba(230,126,34,.7); }
+  }
+</style>
