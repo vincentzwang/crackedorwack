@@ -2,8 +2,8 @@ class RoastsController < ApplicationController
   before_action :require_login
 
   def create
-    @portfolio = Portfolio.find(params[:roast][:portfolio_id])
-    @roast = @portfolio.roasts.build(content: params[:roast][:content])
+    @portfolio = Portfolio.find(params[:portfolio_id])
+    @roast = @portfolio.roasts.build(content: params[:content])
     if @roast.save
       redirect_to portfolio_path(@portfolio, anchor: "roasts"), notice: "Roast dropped 🔥"
     else

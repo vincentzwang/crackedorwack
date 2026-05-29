@@ -39,11 +39,14 @@ class AiResumeParser
   def call
     raise ParsingError, "No content to parse." if @text.blank?
 
-    client = OpenAI::Client.new(access_token: ENV.fetch("OPENAI_API_KEY"))
+    client = OpenAI::Client.new(
+      access_token: ENV.fetch("OPENAI_API_KEY"),
+      uri_base:     ENV.fetch("OPENAI_API_BASE", "https://api.openai.com/v1/")
+    )
 
     response = client.chat(
       parameters: {
-        model: "gpt-4o-mini",
+        model: "gpt-4.1-mini",
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           { role: "user",   content: @text }
